@@ -20,6 +20,9 @@
 *.zip
 *.zip.*
 *.csv
+*.npy
+*.pth
+*.pt
 
 # README documentation.
 ![Rr][Ee][Aa][Dd][Mm][Ee]
@@ -45,4 +48,3 @@ licenses/
 /artifacts/**/images_uint8.npy
 /artifacts/**/completed.npy
 # End of ignore rules.
-
