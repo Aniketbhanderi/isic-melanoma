@@ -39,11 +39,26 @@ the operating points above.
 
 ## Data and splits
 
-- Labels and duplicate groups: `ISIC_2020_Training_GroundTruth_v2.csv`, `ISIC_2020_Training_Duplicates.csv`.
-- Images are read directly from `ISIC_2020_Training_JPEG.zip`, resized (short side → 256,
-  Lanczos), center-cropped to 256×256 and stored as `uint8` `(32701, 256, 256, 3)` (~6.4 GB).
-- Duplicate removal keeps one image per group: **33,126 → 32,701**.
-- Patient-level split (seed 42), 70/15/15 train/validation/test, frozen as:
+`preprocess_jpeg.ipynb` turns the three Kaggle inputs into the image cache and the frozen CSVs:
+
+- **Labels and duplicates.** `ISIC_2020_Training_GroundTruth_v2.csv` (carries `lesion_id`) and
+  `ISIC_2020_Training_Duplicates.csv`. Images are first checked against
+  `ISIC_2020_Training_JPEG.zip`; the duplicate list is then collapsed into connected components
+  and one image is kept per group (**33,126 → 32,701**), with the dropped rows written to
+  `removed_duplicates.csv`.
+- **Two frozen split columns** (seed 42, stratified by melanoma, saved in
+  `artifacts/jpeg_256/metadata.csv`):
+  - `split_patient` — ~70/15/15 train/val/test by **patient**, built with
+    `StratifiedGroupKFold` (`TEST_FRAC = VAL_FRAC = 0.15`); no patient lands in two splits.
+  - `split_random` — same split sizes, but a plain image-level random split, kept so the two can
+    be compared when discussing patient leakage.
+- **Image cache.** Each JPEG is decoded straight from the zip, resized so the short side is 256
+  (Lanczos), center cropped, optionally passed through Shades-of-Gray color constancy
+  (`COLOR_CONSTANCY = False` by default), and stored as `uint8`
+  `(32701, 256, 256, 3)` (~6.4 GB). The cache is a resumable memory map: re-running the cell skips
+  every image already marked done in `completed.npy`.
+- **Exported CSVs.** Training rows are `split_patient ∈ {train, val}` and test rows are
+  `split_patient == test`, both sorted by `image_name`:
 
 | File | Images | Melanoma | Patients |
 |---|---:|---:|---:|
@@ -51,14 +66,15 @@ the operating points above.
 | `first_version_split_test.csv` | 4,674 | 82 | 295 |
 
 Columns: `image_name, patient_id, sex, age_approx, anatom_site_general_challenge, diagnosis,
-benign_malignant, target` (`target=1` = melanoma). `train.py` re-derives a validation fold from
-the training CSV with 5-fold `StratifiedGroupKFold`, so patients never cross a fold.
+benign_malignant, target` (`target=1` = melanoma). The notebook asserts that the two exports share
+no image and no patient. `train.py` then carves its own validation fold out of the training CSV
+with 5-fold `StratifiedGroupKFold` (`--fold 0..4`), so patients still never cross train/validation.
 
 ## Files
 
 | Path | Purpose |
 |---|---|
-| `preprocess_jpeg.ipynb` | Dedup, patient split, 256×256 image cache, frozen CSVs |
+| `preprocess_jpeg.ipynb` | Dedup, patient + random splits, resumable 256×256 cache, frozen CSVs |
 | `preprocess_dicm.py` | ISIC-DICM-17k cache (melanoma vs. benign melanocytic proliferation) |
 | `synthetic-data.py` | Holdout-safe merge of ISIC train split + DICM melanomas |
 | `isic_utils.py` | Shared dataset, transforms, model builder, metrics, bootstrap CIs |
@@ -84,8 +100,9 @@ Put `ISIC_2020_Training_JPEG.zip`, `ISIC_2020_Training_GroundTruth_v2.csv` and
 
 ## Reproduce
 
-1. **Cache.** Run `preprocess_jpeg.ipynb` → `artifacts/jpeg_256/` (`images_uint8.npy`,
-   `metadata.csv`, `manifest.json`) plus the two split CSVs. The cache cell is resumable.
+1. **Cache and splits.** Run `preprocess_jpeg.ipynb` → `artifacts/jpeg_256/` (`images_uint8.npy`,
+   `completed.npy`, `metadata.csv`, `manifest.json`, `removed_duplicates.csv`) plus the two split
+   CSVs in the root. The cache cell is resumable.
 2. **Baselines.** `linear-model.ipynb` (writes `artifacts/test_metrics.json`,
    `artifacts/hog_logistic_test_metrics.json`) and the two lightweight-CNN notebooks
    (`validation_summary.csv`, `test_summary.csv`).
@@ -141,16 +158,6 @@ start from the notebook cache (`train.py` and `test.py` read either layout).
 and four `.pt` files under `artifacts/`. Image caches are git-ignored.
 
 **Tests.** `python -m unittest tests.test_dataset_merge -v` (needs numpy, pandas, Pillow, tqdm).
-
-## Limitations
-
-- Research code, not a diagnostic tool.
-- Only 82 melanomas in the test set: one case moves recall by ~1.2 points, so sub-0.01 AUROC
-  differences are noise.
-- Patient-level splitting cannot rule out visually duplicated lesions across splits, and many
-  DICM records lack patient ids, so leakage is possible there.
-- The official ISIC 2020 test labels are not public, so `predict_isic_dicom_test.py` only writes
-  predictions.
 
 ISIC 2020 contributors listed in `attribution.txt` must be credited in any use of the data;
 ISIC-DICM-17k is distributed under its own license. AI assistance was used for implementation
