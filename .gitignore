@@ -44,6 +44,7 @@ node_modules/
 /train/
 /test/
 licenses/
+.freebuff
 # Keep generated image caches local; these can be several gigabytes each.
 /artifacts/**/images_uint8.npy
 /artifacts/**/completed.npy

@@ -122,7 +122,7 @@ AI assistance was used for implementation guidance, debugging, checkpoint-handli
 ## EfficientNet training model
 
 The patient-grouped training pipeline in [train.py](train.py) uses the
-deduplicated RGB image cache created by [preprocess.ipynb](preprocess.ipynb).
+deduplicated RGB image cache created by [preprocess_jpeg.ipynb](preprocess_jpeg.ipynb).
 Its architecture follows the linked SIIM-ISIC solution at a high level:
 EfficientNet image features, an optional metadata embedding (age, sex, and
 anatomical site), and five dropout passes whose classification logits are
