@@ -39,26 +39,30 @@ the operating points above.
 
 ## Data and splits
 
-`preprocess_jpeg.ipynb` turns the three Kaggle inputs into the image cache and the frozen CSVs:
+`preprocess_jpeg.ipynb` turns the three Kaggle inputs into the shared image cache and the split
+every model uses:
 
 - **Labels and duplicates.** `ISIC_2020_Training_GroundTruth_v2.csv` (carries `lesion_id`) and
   `ISIC_2020_Training_Duplicates.csv`. Images are first checked against
   `ISIC_2020_Training_JPEG.zip`; the duplicate list is then collapsed into connected components
   and one image is kept per group (**33,126 → 32,701**), with the dropped rows written to
   `removed_duplicates.csv`.
-- **Two frozen split columns** (seed 42, stratified by melanoma, saved in
+- **Patient-level split** (seed 42, stratified by melanoma, stored as a column in
   `artifacts/jpeg_256/metadata.csv`):
-  - `split_patient` — ~70/15/15 train/val/test by **patient**, built with
+  - `split_patient` — 23,364 train / 4,663 val / 4,674 test images, split by **patient** with
     `StratifiedGroupKFold` (`TEST_FRAC = VAL_FRAC = 0.15`); no patient lands in two splits.
-  - `split_random` — same split sizes, but a plain image-level random split, kept so the two can
-    be compared when discussing patient leakage.
+  - `split_random` — the same split sizes but a plain image-level random split, kept so the two
+    can be compared when discussing patient leakage (1,518 test patients also appear in train).
 - **Image cache.** Each JPEG is decoded straight from the zip, resized so the short side is 256
   (Lanczos), center cropped, optionally passed through Shades-of-Gray color constancy
   (`COLOR_CONSTANCY = False` by default), and stored as `uint8`
-  `(32701, 256, 256, 3)` (~6.4 GB). The cache is a resumable memory map: re-running the cell skips
-  every image already marked done in `completed.npy`.
-- **Exported CSVs.** Training rows are `split_patient ∈ {train, val}` and test rows are
-  `split_patient == test`, both sorted by `image_name`:
+  `(32701, 256, 256, 3)`. The cache is a resumable memory map: re-running the cell skips every
+  image already marked done in `completed.npy`. At ~6 GB it is built once, kept on local disk and
+  shared between team members instead of being committed.
+- **Split CSVs in this repository.** The two committed CSVs are the first-version frozen split
+  that `train.py` and `test.py` read. They follow the patient split above with train and val
+  merged (train = `split_patient ∈ {train, val}`, test = `split_patient == test`, sorted by
+  `image_name`):
 
 | File | Images | Melanoma | Patients |
 |---|---:|---:|---:|
@@ -66,9 +70,9 @@ the operating points above.
 | `first_version_split_test.csv` | 4,674 | 82 | 295 |
 
 Columns: `image_name, patient_id, sex, age_approx, anatom_site_general_challenge, diagnosis,
-benign_malignant, target` (`target=1` = melanoma). The notebook asserts that the two exports share
-no image and no patient. `train.py` then carves its own validation fold out of the training CSV
-with 5-fold `StratifiedGroupKFold` (`--fold 0..4`), so patients still never cross train/validation.
+benign_malignant, target` (`target=1` = melanoma); train and test share no image and no patient.
+`train.py` then carves its own validation fold out of the training CSV with 5-fold
+`StratifiedGroupKFold` (`--fold 0..4`), so patients still never cross train/validation.
 
 ## Files
 
@@ -100,9 +104,11 @@ Put `ISIC_2020_Training_JPEG.zip`, `ISIC_2020_Training_GroundTruth_v2.csv` and
 
 ## Reproduce
 
-1. **Cache and splits.** Run `preprocess_jpeg.ipynb` → `artifacts/jpeg_256/` (`images_uint8.npy`,
-   `completed.npy`, `metadata.csv`, `manifest.json`, `removed_duplicates.csv`) plus the two split
-   CSVs in the root. The cache cell is resumable.
+1. **Cache and splits.** Run `preprocess_jpeg.ipynb` once → the shared cache in
+   `artifacts/jpeg_256/` (`images_uint8.npy`, `completed.npy`, `metadata.csv`, `manifest.json`,
+   `removed_duplicates.csv`), with the `split_patient` and `split_random` columns in
+   `metadata.csv`. The cache cell is resumable. The two split CSVs already in the repository are
+   what the training and evaluation commands read.
 2. **Baselines.** `linear-model.ipynb` (writes `artifacts/test_metrics.json`,
    `artifacts/hog_logistic_test_metrics.json`) and the two lightweight-CNN notebooks
    (`validation_summary.csv`, `test_summary.csv`).
