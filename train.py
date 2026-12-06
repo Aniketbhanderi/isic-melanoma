@@ -1,7 +1,7 @@
 """Train a ResNet-50 melanoma classifier with patient metadata.
 
 By default, images are read from the JPEG cache and training is restricted to
-train_cleaned.csv. EfficientNet backbones remain available via --backbone.
+first_version_split_train.csv. EfficientNet backbones remain available via --backbone.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from torchvision import models, transforms
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CACHE = ROOT / "artifacts" / "jpeg_256"
-DEFAULT_TRAIN_CSV = ROOT / "train_cleaned.csv"
+DEFAULT_TRAIN_CSV = ROOT / "first_version_split_train.csv"
 IMAGENET_MEAN = (0.485, 0.456, 0.406)
 IMAGENET_STD = (0.229, 0.224, 0.225)
 METADATA_CATEGORICAL_COLUMNS = ("sex", "anatom_site_general_challenge")
@@ -225,12 +225,12 @@ def load_training_data(cache_dir: Path, train_csv: Path | None = None) -> tuple[
 		required = {"image_name", "target", "patient_id", "age_approx", *METADATA_CATEGORICAL_COLUMNS}
 		missing = required - set(train_frame.columns)
 		if missing:
-			raise ValueError(f"train_cleaned.csv is missing columns: {sorted(missing)}")
+			raise ValueError(f"first_version_split_train.csv is missing columns: {sorted(missing)}")
 		if train_frame.empty or train_frame["image_name"].isna().any() or train_frame["image_name"].astype(str).str.strip().eq("").any() or train_frame["image_name"].duplicated().any():
 			raise ValueError("Training CSV image names must be non-empty and unique.")
 		train_frame["target"] = pd.to_numeric(train_frame["target"], errors="raise")
 		if not train_frame["target"].isin((0, 1)).all():
-			raise ValueError("train_cleaned.csv must contain binary melanoma targets (0/1).")
+			raise ValueError("first_version_split_train.csv must contain binary melanoma targets (0/1).")
 		train_frame["target"] = train_frame["target"].astype(np.int64)
 
 		matched = frame.merge(
@@ -250,7 +250,7 @@ def load_training_data(cache_dir: Path, train_csv: Path | None = None) -> tuple[
 			matched["target_cache"].to_numpy(dtype=np.int64),
 			matched["target_train"].to_numpy(dtype=np.int64),
 		):
-			raise ValueError("train_cleaned.csv labels disagree with cache labels.")
+			raise ValueError("first_version_split_train.csv labels disagree with cache labels.")
 
 		matched = matched.sort_values("cache_index").reset_index(drop=True)
 		frame = matched.rename(columns={"target_cache": "target"}).copy()

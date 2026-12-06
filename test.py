@@ -3,8 +3,8 @@
 The evaluator uses the project's preprocessed image cache and the metadata
 schema stored in the checkpoint, then writes test metrics and per-image scores.
 
-python test.py --checkpoint artifacts/efficientnet_fold0.pt --cache-dir artifacts/jpeg_256 --test-csv test_cleaned.csv --device cuda --amp --batch-size 32 --output-predictions artifacts/efficientnet_b7_fold0_test.csv --output-metrics artifacts/efficientnet_b7_fold0_test_metrics.json 
-python test.py --checkpoint artifacts/resnet50_melanoma_model.pt --cache-dir artifacts/jpeg_256 --test-csv test_cleaned.csv --batch-size 32 --num-workers 4 --log-interval 50 --device auto --amp --output-predictions artifacts/resnet50_test_predictions.csv --output-metrics artifacts/resnet50_test_metrics.json
+python test.py --checkpoint artifacts/efficientnet_fold0.pt --cache-dir artifacts/jpeg_256 --test-csv first_version_split_test.csv --device cuda --amp --batch-size 32 --output-predictions artifacts/efficientnet_b7_fold0_test.csv --output-metrics artifacts/efficientnet_b7_fold0_test_metrics.json 
+python test.py --checkpoint artifacts/resnet50_melanoma_model.pt --cache-dir artifacts/jpeg_256 --test-csv first_version_split_test.csv --batch-size 32 --num-workers 4 --log-interval 50 --device auto --amp --output-predictions artifacts/resnet50_test_predictions.csv --output-metrics artifacts/resnet50_test_metrics.json
 
 """
 
@@ -38,7 +38,7 @@ from train import MelanomaClassifier, MelanomaDataset, load_training_data
 ROOT = Path(__file__).resolve().parent
 DEFAULT_CACHE = ROOT / "artifacts" / "preprocessed_train"
 DEFAULT_CHECKPOINT = ROOT / "artifacts" / "efficientnet_melanoma_model.pt"
-DEFAULT_TEST_CSV = ROOT / "test_cleaned.csv"
+DEFAULT_TEST_CSV = ROOT / "first_version_split_test.csv"
 DEFAULT_PREDICTIONS = ROOT / "artifacts" / "efficientnet_test_predictions.csv"
 DEFAULT_METRICS = ROOT / "artifacts" / "efficientnet_test_metrics.json"
 

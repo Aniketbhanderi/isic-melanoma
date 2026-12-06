@@ -1,7 +1,7 @@
 """Build a holdout-safe ISIC 2020 + ISIC-DICM-17k training cache.
 
 Despite this filename, no synthetic images are generated. The output contains
-only train_cleaned.csv rows and DICM melanomas with known, non-holdout patient
+only first_version_split_train.csv rows and DICM melanomas with known, non-holdout patient
 IDs. Original data and caches are never modified.
 """
 
@@ -93,7 +93,7 @@ def prepare_metadata(
 	base_train = base.loc[base_ids.isin(train_ids)].copy()
 	base_train_labels = base_train.set_index("image_name")["target"].reindex(train_labels.index)
 	if not np.array_equal(base_train_labels.to_numpy(), train_labels.to_numpy()):
-		raise ValueError("train_cleaned.csv labels disagree with labels in the base cache.")
+		raise ValueError("first_version_split_train.csv labels disagree with labels in the base cache.")
 	holdout_rows = base_by_id.loc[sorted(holdout_ids)]
 	holdout_groups = set(holdout_rows["patient_group"].astype(str))
 	base_patient_ids = base_train["patient_id"].astype("string").str.strip()
@@ -196,9 +196,9 @@ def prepare_metadata(
 			"malignant": int(combined["target"].eq(1).sum()),
 		},
 		"patient_grouping_note": (
-			"The local test_cleaned image IDs, patient IDs, and base-cache patient groups "
+			"The local first_version_split_test.csv image IDs, patient IDs, and base-cache patient groups "
 			"are excluded. DICM records without patient IDs and DICM patient IDs found "
-			"in test_cleaned are excluded. Remaining unknown cross-source patient aliases "
+			"in first_version_split_test.csv are excluded. Remaining unknown cross-source patient aliases "
 			"and visual duplicates with different IDs cannot be detected."
 		),
 	})
@@ -258,8 +258,8 @@ def main() -> None:
 	parser.add_argument("--base-cache", type=Path, default=ROOT / "artifacts/preprocessed_train")
 	parser.add_argument("--dicm-csv", type=Path, default=ROOT / "isic-dicm-17k.csv")
 	parser.add_argument("--images-dir", type=Path, default=ROOT / "images_isic-dicm-17k")
-	parser.add_argument("--train-split-csv", type=Path, default=ROOT / "train_cleaned.csv")
-	parser.add_argument("--holdout-csv", type=Path, default=ROOT / "test_cleaned.csv")
+	parser.add_argument("--train-split-csv", type=Path, default=ROOT / "first_version_split_train.csv")
+	parser.add_argument("--holdout-csv", type=Path, default=ROOT / "first_version_split_test.csv")
 	parser.add_argument("--all-training-csv", type=Path, default=ROOT / "ISIC_2020_Training_GroundTruth.csv")
 	parser.add_argument("--official-test-csv", type=Path, default=ROOT / "ISIC_2020_Test_Metadata.csv")
 	parser.add_argument("--output-dir", type=Path, default=ROOT / "artifacts/preprocessed_train_plus_dicm_melanoma")
